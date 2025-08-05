@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Malla Curricular - Psicología UBA</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      background: #fdfdfd;
+      color: #333;
+    }
+
+    header {
+      text-align: center;
+      padding: 2rem;
+      font-family: 'Brush Script MT', cursive;
+      font-size: 2.5rem;
+      background: #ffc5ec;
+      color: #4b0f3f;
+    }
+
+    .search-box {
+      text-align: center;
+      margin: 1rem;
+    }
+
+    .search-box input {
+      padding: 0.5rem;
+      width: 300px;
+      font-size: 1rem;
+    }
+
+    .grid {
+      display: flex;
+      overflow-x: auto;
+      padding: 1rem;
+      gap: 1rem;
+    }
+
+    .column {
+      flex: 0 0 250px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+      padding: 1rem;
+    }
+
+    .column h2 {
+      text-align: center;
+      font-size: 1.2rem;
+      margin-bottom: 1rem;
+      font-family: 'Brush Script MT', cursive;
+    }
+
+    .card {
+      background: #f0f8ff;
+      margin-bottom: 0.6rem;
+      padding: 0.6rem;
+      border-radius: 8px;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.3s;
+    }
+
+    .card:hover {
+      background: #dff0ff;
+    }
+
+    .card.locked {
+      background: #eee;
+      cursor: not-allowed;
+      color: #999;
+    }
+
+    .card.locked::after {
+      content: "🔒";
+      position: absolute;
+      right: 10px;
+      top: 10px;
+    }
+
+    .card.approved {
+      background: #c6ffd8;
+      text-decoration: line-through;
+      color: #3a3a3a;
+    }
+
+    .tooltip {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      background: #333;
+      color: #fff;
+      padding: 0.4rem;
+      font-size: 0.8rem;
+      border-radius: 4px;
+      white-space: pre-wrap;
+      z-index: 10;
+      display: none;
+    }
+
+    .card.locked:hover .tooltip {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header>Malla Curricular - Psicología UBA</header>
+
+  <div class="search-box">
+    <input type="text" id="search" placeholder="Buscar materia...">
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <script>
+    const materias = [
+      { id: "biologia", nombre: "Biología", ciclo: "CBC" },
+      { id: "semiologia", nombre: "Semiología", ciclo: "CBC" },
+      { id: "psicologia", nombre: "Psicología", ciclo: "CBC" },
+      { id: "pensamiento", nombre: "Pensamiento Científico", ciclo: "CBC" },
+      { id: "matematica", nombre: "Matemática", ciclo: "CBC" },
+      { id: "sociedad", nombre: "Sociedad y Estado", ciclo: "CBC" },
+
+      { id: "psicogeneral", nombre: "Psicología General", ciclo: "Formación General", correlativas: ["psicologia", "pensamiento"] },
+      { id: "estadistica", nombre: "Estadística", ciclo: "Formación General", correlativas: ["matematica"] },
+      { id: "psicosocial", nombre: "Psicología Social", ciclo: "Formación General", correlativas: ["psicologia"] },
+      { id: "freud", nombre: "Psicoanálisis Freud", ciclo: "Formación General", correlativas: ["psicogeneral"] },
+      { id: "epistemologia", nombre: "Psicología del Aprendizaje", ciclo: "Formación General", correlativas: ["psicogeneral"] },
+
+      { id: "neurofisiologia", nombre: "Neurofisiología", ciclo: "Formación General", correlativas: ["biologia"] },
+      { id: "historia", nombre: "Historia de la Psicología", ciclo: "Formación General", correlativas: ["psicogeneral"] },
+      { id: "metodo", nombre: "Metodología de la Investigación", ciclo: "Formación General", correlativas: ["estadistica"] },
+
+      { id: "salud", nombre: "Salud Pública y Mental", ciclo: "Formación Profesional", correlativas: ["psicosocial"] },
+      { id: "grupos", nombre: "Teoría y Técnica de Grupos", ciclo: "Formación Profesional", correlativas: ["psicosocial"] },
+      { id: "evolutiva1", nombre: "Ps. Evolutiva Niñez", ciclo: "Formación Profesional", correlativas: ["psicogeneral"] },
+      { id: "evolutiva2", nombre: "Ps. Evolutiva Adolescencia", ciclo: "Formación Profesional", correlativas: ["evolutiva1"] },
+      { id: "psicopatologia", nombre: "Psicopatología", ciclo: "Formación Profesional", correlativas: ["freud", "neurofisiologia"] },
+      { id: "diag1", nombre: "T. y T. de Explor. Mód. I", ciclo: "Formación Profesional", correlativas: ["psicopatologia"] },
+      { id: "diag2", nombre: "T. y T. de Explor. Mód. II", ciclo: "Formación Profesional", correlativas: ["diag1"] },
+      { id: "idioma", nombre: "Requisito Idioma", ciclo: "Formación Profesional" },
+      { id: "electiva1", nombre: "Materia Electiva", ciclo: "Formación Profesional" },
+      { id: "electiva2", nombre: "Materia Electiva", ciclo: "Formación Profesional" },
+      { id: "etica", nombre: "Ps. Ética y DD. HH", ciclo: "Formación Profesional", correlativas: ["diag1"] },
+      { id: "educacional", nombre: "Psicología Educacional", ciclo: "Formación Profesional", correlativas: ["evolutiva2", "diag1"] },
+      { id: "institucional", nombre: "Psicología Institucional", ciclo: "Formación Profesional", correlativas: ["grupos", "diag1"] },
+      { id: "trabajo", nombre: "Psicología del Trabajo", ciclo: "Formación Profesional", correlativas: ["diag1"] },
+      { id: "adultos", nombre: "Clínica de Adultos", ciclo: "Formación Profesional", correlativas: ["diag1"] },
+      { id: "juridica", nombre: "Psicología Jurídica", ciclo: "Formación Profesional", correlativas: ["psicopatologia"] },
+      { id: "psicoterapias", nombre: "Psicoterapias", ciclo: "Formación Profesional", correlativas: ["adultos"] },
+      { id: "practica", nombre: "Práctica Prof. o Investigación", ciclo: "Formación Profesional", correlativas: ["adultos"] },
+      { id: "electiva3", nombre: "Materia Electiva", ciclo: "Formación Profesional" },
+      { id: "electiva4", nombre: "Materia Electiva", ciclo: "Formación Profesional" },
+      { id: "tesis", nombre: "Tesis", ciclo: "Formación Profesional", correlativas: ["practica"] }
+    ];
+
+    const ciclos = ["CBC", "Formación General", "Formación Profesional"];
+    const grid = document.getElementById("grid");
+    const searchInput = document.getElementById("search");
+    const state = JSON.parse(localStorage.getItem("aprobadas")) || [];
+
+    const render = () => {
+      grid.innerHTML = "";
+      ciclos.forEach(ciclo => {
+        const col = document.createElement("div");
+        col.className = "column";
+        col.innerHTML = `<h2>${ciclo}</h2>`;
+        materias.filter(m => m.ciclo === ciclo).forEach(mat => {
+          const approved = state.includes(mat.id);
+          const missing = (mat.correlativas || []).filter(req => !state.includes(req));
+          const locked = missing.length > 0;
+
+          const card = document.createElement("div");
+          card.className = "card";
+          if (approved) card.classList.add("approved");
+          else if (locked) card.classList.add("locked");
+
+          card.textContent = mat.nombre;
+
+          if (!locked) {
+            card.onclick = () => {
+              if (approved) {
+                state.splice(state.indexOf(mat.id), 1);
+              } else {
+                state.push(mat.id);
+              }
+              localStorage.setItem("aprobadas", JSON.stringify(state));
+              render();
+            };
+          }
+
+          if (locked && missing.length > 0) {
+            const tooltip = document.createElement("div");
+            tooltip.className = "tooltip";
+            tooltip.textContent = "Faltan: " + missing.map(id => materias.find(m => m.id === id).nombre).join(", ");
+            card.appendChild(tooltip);
+          }
+
+          col.appendChild(card);
+        });
+        grid.appendChild(col);
+      });
+    };
+
+    searchInput.addEventListener("input", e => {
+      const query = e.target.value.toLowerCase();
+      document.querySelectorAll(".card").forEach(card => {
+        card.style.display = card.textContent.toLowerCase().includes(query) ? "block" : "none";
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
